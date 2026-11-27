@@ -2625,7 +2625,14 @@ func (m *Model) viewInternal(height, width int, applySelection bool) string {
 			return intersectsLoading || intersectsMoreBelow
 		},
 		func(i int) string {
-			return MarginBgANSI(i == m.selected, m.focused, m.cache[i].MentionsSelf)
+			ref := -1
+			if entries := m.list.Entries(); i >= 0 && i < len(entries) {
+				ref = entries[i].Ref
+			}
+			if ref == m.selected && !m.hideCursor {
+				return ""
+			}
+			return MarginBgANSI(m.cache[i].MentionsSelf)
 		})
 	if kittyFlushBuf.Len() > 0 {
 		_, _ = imgpkg.KittyOutput.Write(kittyFlushBuf.Bytes())

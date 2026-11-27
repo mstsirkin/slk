@@ -479,12 +479,11 @@ func MentionTintBgANSI() string {
 }
 
 // MarginBgANSI returns the background for the blank cells a sixel
-// avatar's cursor advance leaves right of and below the image: the
-// selected row's tint, a mention row's tint, or the theme background.
-func MarginBgANSI(selected, focused, mentionsSelf bool) string {
-	if selected {
-		return SelectionTintBgANSI(focused)
-	}
+// avatar's cursor advance leaves right of and below the image: a
+// mention row's tint, or the theme background. The cursor row paints no
+// margin: repainting it over the selection tint leaves a black band in
+// the avatar's top row on Konsole, so the pane returns "" there instead.
+func MarginBgANSI(mentionsSelf bool) string {
 	if mentionsSelf {
 		return MentionTintBgANSI()
 	}

@@ -113,3 +113,30 @@ func TestSixel_PlacementsClearWhenTheImageGoes(t *testing.T) {
 		t.Fatalf("SixelPlacements() = %+v after switching threads, want none", got)
 	}
 }
+
+// With a reply selected, the parent's avatar is not the cursor row and
+// keeps its margin; only the selected reply skips it.
+func TestSixel_AvatarMarginSkipsOnlyCursorRow(t *testing.T) {
+	m := New()
+	m.SetShowAvatars(true)
+	m.SetAvatarFunc(func(string) string { return "AVAV\nAVAV" })
+	m.SetSixelAvatarFunc(func(userID string) (string, []byte, bool) {
+		return "avatar-" + userID, []byte("\x1bPq#0~-\x1b\\"), true
+	})
+	parent := messages.MessageItem{TS: "100.0", UserID: "UP", UserName: "alice", Text: "parent", Timestamp: "9:00 AM"}
+	reply := messages.MessageItem{TS: "101.0", UserID: "UR", UserName: "bob", Text: "reply", Timestamp: "9:01 AM"}
+	m.SetThread(parent, []messages.MessageItem{reply}, "C1", parent.TS)
+	m.SelectByIndex(0)
+	_ = m.View(80, 80)
+
+	got := m.SixelPlacements()
+	if len(got) != 2 {
+		t.Fatalf("SixelPlacements() = %+v, want the parent's and the reply's avatars", got)
+	}
+	if got[0].MarginSGR != messages.BgANSI() {
+		t.Errorf("parent MarginSGR = %q with a reply selected, want the theme background %q", got[0].MarginSGR, messages.BgANSI())
+	}
+	if got[1].MarginSGR != "" {
+		t.Errorf("selected reply MarginSGR = %q, want none", got[1].MarginSGR)
+	}
+}

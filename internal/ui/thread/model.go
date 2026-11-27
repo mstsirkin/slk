@@ -1343,7 +1343,10 @@ func (m *Model) viewInternal(height, width int, applySelection bool) string {
 				return nil
 			}, nil,
 			func(i int) string {
-				return messages.MarginBgANSI(m.selected == parentSelected, m.focused, parentRendered.MentionsSelf)
+				if i == 0 && m.selected == parentSelected && !m.hideCursor {
+					return ""
+				}
+				return messages.MarginBgANSI(parentRendered.MentionsSelf)
 			})
 		rows := m.list.Compose(frame, "", "", applySelection)
 		return fitHeight(chrome+"\n"+strings.Join(rows, "\n"), height)
@@ -1450,7 +1453,11 @@ func (m *Model) viewInternal(height, width int, applySelection bool) string {
 	sixel := make([][]messages.SixelImage, 0, cap(entries))
 	margins := make([]string, 0, cap(entries))
 	sixel = append(sixel, parentRendered.SixelRows)
-	margins = append(margins, messages.MarginBgANSI(m.selected == parentSelected, m.focused, parentRendered.MentionsSelf))
+	if m.selected == parentSelected && !m.hideCursor {
+		margins = append(margins, "")
+	} else {
+		margins = append(margins, messages.MarginBgANSI(parentRendered.MentionsSelf))
+	}
 	lastDate := messages.DateFromTS(m.parent.TS)
 	landmarkInserted := false
 	for i, e := range m.replyEntries {
@@ -1468,7 +1475,11 @@ func (m *Model) viewInternal(height, width int, applySelection bool) string {
 		}
 		entries = append(entries, e)
 		sixel = append(sixel, m.cache[i].SixelRows)
-		margins = append(margins, messages.MarginBgANSI(m.selected == i, m.focused, m.cache[i].MentionsSelf))
+		if e.Ref == m.selected && !m.hideCursor {
+			margins = append(margins, "")
+		} else {
+			margins = append(margins, messages.MarginBgANSI(m.cache[i].MentionsSelf))
+		}
 		if i < len(m.replyEntries)-1 {
 			entries = append(entries, decoration(replySeparator))
 			sixel = append(sixel, nil)
